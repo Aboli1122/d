@@ -32,7 +32,9 @@ public class CompanionMenuScreen extends Screen {
     @Override
     protected void init() {
         super.init();
-        ClientPlayNetworking.send(new CompanionPayloads.RequestSync());
+        if (ClientPlayNetworking.canSend(CompanionPayloads.RequestSync.ID)) {
+            ClientPlayNetworking.send(new CompanionPayloads.RequestSync());
+        }
 
         int left = this.width / 2 - 190;
         int right = this.width / 2 + 10;
@@ -61,7 +63,9 @@ public class CompanionMenuScreen extends Screen {
                 btn -> {
                     String n = nameField.getText().trim();
                     if (n.isEmpty()) n = "Companion";
-                    ClientPlayNetworking.send(new CompanionPayloads.AddCompanion(n, personalityField.getText().trim(), newKeepInv));
+                    if (ClientPlayNetworking.canSend(CompanionPayloads.AddCompanion.ID)) {
+                        ClientPlayNetworking.send(new CompanionPayloads.AddCompanion(n, personalityField.getText().trim(), newKeepInv));
+                    }
                     nameField.setText("");
                 }
         ).dimensions(left, top + 96, 170, 20).build());
@@ -80,8 +84,12 @@ public class CompanionMenuScreen extends Screen {
 
         this.addDrawableChild(ButtonWidget.builder(
                 Text.literal("Save Ollama"),
-                btn -> ClientPlayNetworking.send(new CompanionPayloads.UpdateSettings(
-                        ollamaUrlField.getText().trim(), modelField.getText().trim()))
+                btn -> {
+                    if (ClientPlayNetworking.canSend(CompanionPayloads.UpdateSettings.ID)) {
+                        ClientPlayNetworking.send(new CompanionPayloads.UpdateSettings(
+                                ollamaUrlField.getText().trim(), modelField.getText().trim()));
+                    }
+                }
         ).dimensions(left, oTop + 72, 82, 20).build());
 
         this.addDrawableChild(ButtonWidget.builder(
@@ -137,45 +145,46 @@ public class CompanionMenuScreen extends Screen {
         List<CompanionPayloads.CompanionSummary> list = ClientCompanionState.companions;
         if (list.isEmpty()) return;
         if (selectedIndex >= list.size()) selectedIndex = 0;
-        ClientPlayNetworking.send(new CompanionPayloads.CompanionAction(list.get(selectedIndex).id(), type));
+        if (ClientPlayNetworking.canSend(CompanionPayloads.CompanionAction.ID)) {
+            ClientPlayNetworking.send(new CompanionPayloads.CompanionAction(list.get(selectedIndex).id(), type));
+        }
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        this.renderBackground(context, mouseX, mouseY, delta);
         super.render(context, mouseX, mouseY, delta);
 
         int left = this.width / 2 - 190;
         int right = this.width / 2 + 10;
         int top = 34;
 
-        context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, 12, 0xFFFFFF);
+        context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, 12, 0xFFFFFFFF);
 
         // Labels
-        context.drawTextWithShadow(this.textRenderer, "New Companion Name:", left, top + 2, 0xDDDDDD);
-        context.drawTextWithShadow(this.textRenderer, "Personality:", left, top + 36, 0xDDDDDD);
-        context.drawTextWithShadow(this.textRenderer, "Ollama URL (separate from LAN 2212):", left, top + 134, 0xAAAAFF);
-        context.drawTextWithShadow(this.textRenderer, "Ollama Model:", left, top + 168, 0xAAAAFF);
+        context.drawTextWithShadow(this.textRenderer, "New Companion Name:", left, top + 2, 0xFFDDDDDD);
+        context.drawTextWithShadow(this.textRenderer, "Personality:", left, top + 36, 0xFFDDDDDD);
+        context.drawTextWithShadow(this.textRenderer, "Ollama URL (separate from LAN 2212):", left, top + 134, 0xFFAAAAFF);
+        context.drawTextWithShadow(this.textRenderer, "Ollama Model:", left, top + 168, 0xFFAAAAFF);
 
         if (!ClientCompanionState.testStatus.isEmpty()) {
-            int color = ClientCompanionState.testStatus.startsWith("OK") ? 0x55FF55 : 0xFFAA55;
+            int color = ClientCompanionState.testStatus.startsWith("OK") ? 0xFF55FF55 : 0xFFFFAA55;
             context.drawTextWithShadow(this.textRenderer, ClientCompanionState.testStatus, left, top + 230, color);
         }
 
         // Right column info box
         List<CompanionPayloads.CompanionSummary> list = ClientCompanionState.companions;
-        context.drawTextWithShadow(this.textRenderer, "Active Companions (" + list.size() + "):", right, top + 2, 0xFFFF55);
+        context.drawTextWithShadow(this.textRenderer, "Active Companions (" + list.size() + "):", right, top + 2, 0xFFFFFF55);
         if (list.isEmpty()) {
-            context.drawTextWithShadow(this.textRenderer, "No companions yet.", right, top + 46, 0xAAAAAA);
-            context.drawTextWithShadow(this.textRenderer, "Add one on the left!", right, top + 60, 0xAAAAAA);
+            context.drawTextWithShadow(this.textRenderer, "No companions yet.", right, top + 46, 0xFFAAAAAA);
+            context.drawTextWithShadow(this.textRenderer, "Add one on the left!", right, top + 60, 0xFFAAAAAA);
         } else {
             if (selectedIndex >= list.size()) selectedIndex = 0;
             CompanionPayloads.CompanionSummary sel = list.get(selectedIndex);
-            context.drawTextWithShadow(this.textRenderer, "Selected: " + sel.name() + " (" + (selectedIndex + 1) + "/" + list.size() + ")", right, top + 44, 0x55FFFF);
-            context.drawTextWithShadow(this.textRenderer, "Task: " + sel.currentTask(), right, top + 58, 0xFFFFFF);
-            context.drawTextWithShadow(this.textRenderer, "Keep Inventory: " + (sel.keepInventory() ? "§aON" : "§cOFF"), right, top + 72, 0xFFFFFF);
-            context.drawTextWithShadow(this.textRenderer, "Tip: Right-click companion", right, top + 90, 0xAAAAAA);
-            context.drawTextWithShadow(this.textRenderer, "in-game to open inventory!", right, top + 100, 0xAAAAAA);
+            context.drawTextWithShadow(this.textRenderer, "Selected: " + sel.name() + " (" + (selectedIndex + 1) + "/" + list.size() + ")", right, top + 44, 0xFF55FFFF);
+            context.drawTextWithShadow(this.textRenderer, "Task: " + sel.currentTask(), right, top + 58, 0xFFFFFFFF);
+            context.drawTextWithShadow(this.textRenderer, "Keep Inventory: " + (sel.keepInventory() ? "§aON" : "§cOFF"), right, top + 72, 0xFFFFFFFF);
+            context.drawTextWithShadow(this.textRenderer, "Tip: Right-click companion", right, top + 90, 0xFFAAAAAA);
+            context.drawTextWithShadow(this.textRenderer, "in-game to open inventory!", right, top + 100, 0xFFAAAAAA);
         }
     }
 
