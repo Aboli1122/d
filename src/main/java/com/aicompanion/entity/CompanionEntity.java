@@ -93,9 +93,20 @@ public class CompanionEntity extends PathAwareEntity {
     public void setOwnerUuid(UUID uuid) { this.ownerUuid = uuid; }
     public SimpleInventory getCompanionInventory() { return companionInventory; }
 
-    public void enqueueActions(List<AiAction.ToolStep> steps) {
+public void enqueueActions(List<AiAction.ToolStep> steps) {
         if (steps == null || steps.isEmpty()) return;
+
+        // If currently doing a passive task (follow/stay/idle), interrupt it immediately!
+        if (activeStep != null) {
+            String cur = activeStep.tool == null ? "" : activeStep.tool.toLowerCase(Locale.ROOT);
+            if (cur.equals("follow") || cur.equals("stay") || cur.equals("idle")) {
+                activeStep = null;
+                this.getNavigation().stop();
+            }
+        }
+
         for (AiAction.ToolStep s : steps) {
+            if (s == null || s.tool == null) continue;
             if ("stop".equalsIgnoreCase(s.tool)) {
                 clearTasks();
                 return;
@@ -110,12 +121,16 @@ public class CompanionEntity extends PathAwareEntity {
     public void clearTasks() {
         actionQueue.clear();
         buildQueue.clear();
-        activeStep = null;
         exploreTarget = null;
         doneCount = 0;
         restingWithPlayer = false;
         this.wakeUp();
         this.getNavigation().stop();
+
+        // Stay in place instead of snapping back to follow
+        AiAction.ToolStep stay = new AiAction.ToolStep();
+        stay.tool = "stay";
+        activeStep = stay;
     }
 
     private void advanceNextAction() {
@@ -125,13 +140,12 @@ public class CompanionEntity extends PathAwareEntity {
         buildQueue.clear();
         exploreTarget = null;
         if (activeStep == null) {
-            // Default back to friendly follow
-            AiAction.ToolStep follow = new AiAction.ToolStep();
-            follow.tool = "follow";
-            activeStep = follow;
+            AiAction.ToolStep stay = new AiAction.ToolStep();
+            stay.tool = "stay";
+            activeStep = stay;
         }
     }
-
+    
     @Override
     public void tick() {
         super.tick();
