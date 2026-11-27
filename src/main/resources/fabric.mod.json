@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "aicompanion",
+  "version": "${version}",
+  "name": "AI Companion (Ollama)",
+  "description": "Smart local Ollama AI players for Minecraft Singleplayer & LAN — chat naturally in Persian/English, persistent Keep Inventory, chest sorting, building, exploring, and sleeping together.",
+  "authors": ["Custom Mod"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.aicompanion.AiCompanionMod"
+    ],
+    "client": [
+      "com.aicompanion.client.AiCompanionClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
