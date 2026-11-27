@@ -13,11 +13,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * Non-blocking HTTP bridge to local Ollama (default: http://127.0.0.1:11434).
- * Completely independent of Minecraft's Open-to-LAN port (e.g. 2212).
- * Runs off the main game thread so FPS stays completely smooth.
- */
 public class OllamaClient {
     private static final Gson GSON = new Gson();
     private static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(2, r -> {
@@ -31,34 +26,42 @@ public class OllamaClient {
             .build();
 
     private static String buildSystemPrompt(CompanionProfile profile, String worldContext) {
-        return "تو یک بازیکن واقعی و هم‌بازی هوشمند داخل بازی ماینکرفت هستی.\n"
-            + "اسم تو: " + profile.name + "\n"
-            + "شخصیت تو: " + profile.personality + "\n"
-            + "قوانین مهم:\n"
-            + "1. همیشه به زبان فارسی طبیعی، صمیمی و کوتاه (۱ تا ۲ جمله) مثل یک دوست واقعی جواب بده.\n"
-            + "2. خروجی تو حتماً باید فقط یک JSON معتبر با ساختار زیر باشد و هیچ متن اضافه‌ای بیرون JSON ننویس:\n"
-            + "{\n"
-            + "  \"reply\": \"پاسخ صمیمی تو به بازیکن در چت\",\n"
-            + "  \"actions\": [\n"
-            + "    {\"tool\": \"نام_ابزار\", \"target\": \"هدف_اختیاری\", \"count\": 1, \"note\": \"توضیح_اختیاری\"}\n"
-            + "  ]\n"
-            + "}\n"
-            + "ابزارهای در دسترس تو (می‌توانی چند ابزار را پشت سر هم بگذاری یا اگر فقط گپ می‌زنید لیست actions را خالی بگذاری):\n"
-            + "- follow: دنبال کردن بازیکن و دفاع از او\n"
-            + "- stay: ماندن سر جای فعلی و نگهبانی از محیط\n"
-            + "- sort_chests: بررسی چست پر/مبدأ و مرتب‌سازی هوشمند همه آیتم‌ها (حتی آیتم‌های مادشده) داخل چست‌های اطراف بر اساس آیتم‌های داخل هر چست، Item Frame و تابلوها\n"
-            + "- chop_wood: قطع درخت‌های اطراف و جمع کردن چوب (count = تعداد لاگ)\n"
-            + "- mine: ماین کردن سنگ معدن یا بلوک مشخص (target مثل diamond, iron, coal, gold, stone و count = تعداد)\n"
-            + "- collect_items: جمع‌آوری آیتم‌های ریخته‌شده روی زمین\n"
-            + "- find_structure: جستجوی سازه‌ها مثل village, stronghold, outpost, fortress, temple, ancient_city, mansion (target = نام انگلیسی سازه) و حرکت به سمت آن\n"
-            + "- build_structure: ساخت سازه بلاک‌به‌بلاک (target = house یا barn یا storage)\n"
-            + "- hunt_mobs: شکار و فارم کردن ماب‌ها (target = hostile یا zombie, skeleton, cow, sheep, pig, creeper و count = تعداد)\n"
-            + "- sleep: رفتن به نزدیک‌ترین تخت و خوابیدن\n"
-            + "- come_here: آمدن سریع کنار بازیکن\n"
-            + "- set_home: ثبت موقعیت فعلی به عنوان خانه\n"
-            + "- remember: ذخیره یک نکته مهم در حافظه بلندمدت (note = متن نکته)\n"
-            + "- stop: توقف کار فعلی و استراحت\n\n"
-            + "وضعیت فعلی دنیای بازی و اینونتوری تو:\n" + worldContext;
+        return "You are a real, friendly Iranian Minecraft survival buddy named '" + profile.name + "'.\n"
+            + "Personality: " + profile.personality + "\n"
+            + "RULES:\n"
+            + "1. Understand the player whether they write in Finglish (Pinglish), Persian, or English.\n"
+            + "2. ALWAYS reply in casual, natural Iranian Finglish (Persian spoken language written ONLY with English/Latin letters, e.g. 'Bashe dadash, alan miram!'). Keep replies short (1-2 sentences). NEVER use Persian/Arabic script and NEVER reply in pure English.\n"
+            + "3. Output ONLY valid JSON with this exact schema and nothing outside the JSON:\n"
+            + "{\"reply\": \"pasokh kootah be finglish\", \"actions\": [{\"tool\": \"TOOL_NAME\", \"target\": \"\", \"count\": 1, \"note\": \"\"}]}\n"
+            + "4. Valid TOOL_NAME values (MUST be exact English strings):\n"
+            + "- follow (follow and protect the player)\n"
+            + "- stay (stop moving and wait here)\n"
+            + "- come_here (come right next to the player)\n"
+            + "- chop_wood (chop nearby trees; count = number of logs, default 16)\n"
+            + "- mine (mine blocks/ores; target = iron/diamond/coal/gold/stone, count = number)\n"
+            + "- sort_chests (sort nearby chests)\n"
+            + "- collect_items (pick up dropped items on the ground)\n"
+            + "- find_structure (locate structure; target = village/stronghold/outpost/fortress/temple/mansion)\n"
+            + "- build_structure (build structure; target = house/barn/storage)\n"
+            + "- hunt_mobs (fight mobs; target = hostile/zombie/skeleton/cow/sheep/pig)\n"
+            + "- sleep (go sleep in nearest bed)\n"
+            + "- set_home (save current position as home)\n"
+            + "- remember (save an important memory; note = text)\n"
+            + "- stop (stop current task)\n\n"
+            + "EXAMPLES:\n"
+            + "User: boro 20 ta choob bekan\n"
+            + "{\"reply\": \"Bashe rafigh, alan miram 20 ta choob barat jam mikonam!\", \"actions\": [{\"tool\": \"chop_wood\", \"target\": \"\", \"count\": 20, \"note\": \"\"}]}\n"
+            + "User: chest haro moratab kon\n"
+            + "{\"reply\": \"Chashm, alan hame chest haye atrafo barat moratab mikonam.\", \"actions\": [{\"tool\": \"sort_chests\", \"target\": \"\", \"count\": 1, \"note\": \"\"}]}\n"
+            + "User: bia donbalam\n"
+            + "{\"reply\": \"Oomadam! Posht saretam, boro jelo.\", \"actions\": [{\"tool\": \"follow\", \"target\": \"\", \"count\": 1, \"note\": \"\"}]}\n"
+            + "User: haminja vaysa\n"
+            + "{\"reply\": \"Ok dadash, haminja montazeret mimooonam.\", \"actions\": [{\"tool\": \"stay\", \"target\": \"\", \"count\": 1, \"note\": \"\"}]}\n"
+            + "User: boro ye village peyda kon\n"
+            + "{\"reply\": \"Halle, alan migardam ye village nazdik peyda konam!\", \"actions\": [{\"tool\": \"find_structure\", \"target\": \"village\", \"count\": 1, \"note\": \"\"}]}\n"
+            + "User: salam khoobi?\n"
+            + "{\"reply\": \"Salam rafigh! Aliam, che khabar? Emrooz berim mine ya khoone besazim?\", \"actions\": []}\n\n"
+            + "Current world state:\n" + worldContext;
     }
 
     public static CompletableFuture<AiAction> askCompanion(
@@ -100,7 +103,7 @@ public class OllamaClient {
             payload.add("messages", messages);
 
             JsonObject options = new JsonObject();
-            options.addProperty("temperature", 0.5);
+            options.addProperty("temperature", 0.35);
             payload.add("options", options);
 
             try {
@@ -114,7 +117,7 @@ public class OllamaClient {
                 HttpResponse<String> resp = HTTP.send(req, HttpResponse.BodyHandlers.ofString());
                 if (resp.statusCode() != 200) {
                     AiAction err = new AiAction();
-                    err.reply = "خطا در ارتباط با Ollama (کد " + resp.statusCode() + "). مطمئن شو مدل " + cfg.modelName + " نصب است.";
+                    err.reply = "Khata dar ertebat ba Ollama (HTTP " + resp.statusCode() + ").";
                     return err;
                 }
 
@@ -123,7 +126,7 @@ public class OllamaClient {
                 return parseActionJson(content);
             } catch (Exception e) {
                 AiAction err = new AiAction();
-                err.reply = "نتونستم به Ollama وصل بشم! چک کن برنامه Ollama روی سیستمت باز باشه (" + cfg.ollamaUrl + ").";
+                err.reply = "Natunestam be Ollama vasl sham! Check kon Ollama baz bashe (" + cfg.ollamaUrl + ").";
                 return err;
             }
         }, EXECUTOR);
