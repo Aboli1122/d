@@ -439,7 +439,7 @@ public class CompanionEntity extends PathAwareEntity {
         if (!this.getEntityWorld().isClient() && hand == Hand.MAIN_HAND) {
             Text title = Text.literal(this.getName().getString() + " — Inventory (Keep Inv)");
             player.openHandledScreen(new SimpleNamedScreenHandlerFactory(
-                    (syncId, playerInv, p) -> GenericContainerScreenHandler.createGeneric9x5(syncId, playerInv, companionInventory),
+(syncId, playerInv, p) -> new GenericContainerScreenHandler(net.minecraft.screen.ScreenHandlerType.GENERIC_9X5, syncId, playerInv, companionInventory, 5),
                     title
             ));
             return ActionResult.SUCCESS;
